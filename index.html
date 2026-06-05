@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cronograma Semanal — Lautarín</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, -apple-system, sans-serif; background: #f8f9fa; color: #1a1a1a; font-size: 13px; }
+
+  .app { max-width: 1280px; margin: 0 auto; padding: 16px; }
+
+  .hdr { margin-bottom: 14px; }
+  .hdr h1 { font-size: 1.25rem; font-weight: 700; color: #111; }
+  .hdr p  { font-size: 0.78rem; color: #888; margin-top: 3px; }
+
+  .week-btns { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; align-items: center; }
+  .wb { padding: 7px 20px; border-radius: 8px; border: 1.5px solid #d1d5db; cursor: pointer;
+        font-size: 0.82rem; font-weight: 600; background: #fff; color: #555; transition: all .15s; }
+  .wb.active { background: #1e40af; color: #fff; border-color: #1e40af; }
+
+  .badge-new { display: inline-block; background: #10b981; color: #fff;
+               font-size: 0.6rem; font-weight: 700; padding: 1px 5px;
+               border-radius: 4px; margin-left: 6px; vertical-align: middle; letter-spacing: .4px; }
+
+  /* ─── Legend ─── */
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-bottom: 14px; }
+  .li { display: flex; align-items: center; gap: 5px; font-size: 0.71rem; color: #444; }
+  .ld { width: 11px; height: 11px; border-radius: 3px; flex-shrink: 0; }
+
+  /* ─── Grid ─── */
+  .grid-wrap { background: #fff; border: 1px solid #e5e7eb; border-radius: 10px;
+               overflow-x: auto; margin-bottom: 14px; }
+  .grid { display: grid; grid-template-columns: 48px repeat(7, 1fr); min-width: 820px; }
+
+  .corner { background: #f8f9fa; border-bottom: 2px solid #e5e7eb; }
+  .day-hdr { padding: 9px 4px; font-size: 0.76rem; font-weight: 700; text-align: center;
+             border-bottom: 2px solid #e5e7eb; background: #f8f9fa; border-left: 1px solid #e5e7eb; }
+  .day-date { font-size: 0.65rem; font-weight: 400; opacity: 0.75; display: block; margin-top: 2px; }
+  .day-hdr.rest     { background: #fef9c3; color: #713f12; }
+  .day-hdr.diff     { background: #eff6ff; color: #1e40af; }
+  .day-hdr.today    { background: #34d399; color: #064e3b; }
+  .day-hdr.override { background: #fed7aa; color: #9a3412; }
+  .day-col.today { background: rgba(52, 211, 153, 0.06);
+                   box-shadow: inset -2px 0 0 0 #34d399, inset 2px 0 0 0 #34d399, inset 0 -2px 0 0 #34d399; }
+
+  .time-col { position: relative; border-right: 1px solid #e5e7eb; background: #fafafa; }
+  .t-label { position: absolute; right: 5px; font-size: 0.62rem; color: #bbb;
+             transform: translateY(-50%); white-space: nowrap; }
+
+  .day-col { position: relative; border-left: 1px solid #e5e7eb; }
+  .h-line      { position: absolute; left: 0; right: 0; border-top: 1px solid #e9ecef; }
+  .h-line.half { position: absolute; left: 0; right: 0; border-top: 1px dashed #f0f0f0; }
+
+  .ev { position: absolute; left: 2px; right: 2px; border-radius: 5px; padding: 3px 5px;
+        overflow: hidden; display: flex; flex-direction: column; justify-content: center;
+        cursor: default; transition: opacity .1s;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
+  .ev.libre  { z-index: 0; box-shadow: none; }
+  .ev.normal { z-index: 2; }
+  .ev.tiny   { z-index: 4; min-height: 36px; border-radius: 4px;
+               border-left: 3px solid rgba(0,0,0,0.2); }
+  .ev:hover  { opacity: .88; z-index: 10; }
+  .ev-time   { font-size: 0.58rem; opacity: .80; line-height: 1.2; margin-bottom: 1px; font-weight: 400; }
+  .ev-title  { font-weight: 700; line-height: 1.25; font-size: 0.67rem; }
+  .ev-sub    { font-size: 0.59rem; opacity: .88; margin-top: 1px; line-height: 1.2; }
+
+  /* ─── Steps summary ─── */
+  .steps-wrap { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 14px; }
+  .step-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px;
+               padding: 8px 6px; text-align: center; }
+  .step-card .sd { font-size: 0.7rem; font-weight: 700; color: #444; margin-bottom: 3px; }
+  .step-card .sc { font-size: 0.88rem; font-weight: 800; color: #0891b2; }
+  .step-card .sl { font-size: 0.6rem; color: #aaa; }
+
+  /* ─── Added activities ─── */
+  .addnotes { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px; padding: 14px 16px; }
+  .addnotes h3 { font-size: 0.85rem; font-weight: 700; color: #065f46; margin-bottom: 10px; }
+  .note-list { display: flex; flex-direction: column; gap: 5px; }
+  .note-item { display: flex; gap: 8px; font-size: 0.76rem; color: #064e3b; }
+  .note-item .ni { color: #10b981; font-weight: 800; flex-shrink: 0; }
+
+  /* ─── Sleep tip ─── */
+  .sleep-tip { margin-top: 10px; background: #fffbeb; border: 1px solid #fde68a;
+               border-radius: 8px; padding: 10px 14px; font-size: 0.76rem; color: #78350f; }
+  .sleep-tip strong { color: #92400e; }
+
+  /* ─── Mobile (iPhone 14 Pro: 393px) ─── */
+  @media (max-width: 430px) {
+    .app { padding: 10px 8px; }
+    .hdr h1 { font-size: 1rem; }
+    .hdr p  { font-size: 0.7rem; }
+    .wb { padding: 6px 11px; font-size: 0.74rem; }
+    .week-btns { gap: 5px; }
+    .week-btns span { display: none; }
+    .legend { gap: 4px 10px; }
+    .li { font-size: 0.66rem; }
+    .grid { grid-template-columns: 36px repeat(7, minmax(88px, 1fr)); }
+    .day-hdr { font-size: 0.68rem; padding: 7px 2px; }
+    .day-date { font-size: 0.58rem; }
+    .t-label { font-size: 0.56rem; right: 3px; }
+    .ev-time  { font-size: 0.54rem; }
+    .ev-title { font-size: 0.62rem; }
+    .ev-sub   { font-size: 0.54rem; }
+    .steps-wrap { grid-template-columns: repeat(7, 1fr); gap: 4px; }
+    .step-card { padding: 5px 3px; }
+    .step-card .sd { font-size: 0.6rem; }
+    .step-card .sc { font-size: 0.75rem; }
+    .step-card .sl { font-size: 0.52rem; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="hdr">
+    <h1>📅 Cronograma semanal · Lautarín</h1>
+    <p>Poker profesional · Dos semanas alternadas · Pasos mínimos: 8 000/día</p>
+  </div>
+
+  <div class="week-btns">
+    <button class="wb active" id="btnE" onclick="setWeek('ESTA')">🗓️ Esta semana — 1–7 jun</button>
+    <button class="wb"        id="btnA" onclick="setWeek('A')">📅 Semana A — Gym Vie · Sin boxeo</button>
+    <button class="wb"        id="btnB" onclick="setWeek('B')">🥊 Semana B — Boxeo Vie · Gym Sáb</button>
+    <span style="font-size:.75rem;color:#888;margin-left:4px">Los días en <span style="color:#1e40af;font-weight:700">azul</span> cambian entre semanas · <span style="color:#9a3412;font-weight:700">naranja</span> = modificado esta semana</span>
+  </div>
+
+  <div class="legend" id="legend"></div>
+
+  <div class="grid-wrap">
+    <div class="grid" id="grid"></div>
+  </div>
+
+  <div class="steps-wrap" id="steps"></div>
+
+
+</div>
+
+<script>
+const SCALE = 1.4; // px per minute
+const START = 9 * 60; // 9:00 in absolute minutes
+const END   = 24 * 60; // medianoche
+const TOTAL_H = (END - START) * SCALE;
+
+function toAbsMin(t) {
+  const [h, m] = t.split(':').map(Number);
+  return h * 60 + m;
+}
+function topPx(t)    { return (toAbsMin(t) - START) * SCALE; }
+function heightPx(s, e) { return (toAbsMin(e) - toAbsMin(s)) * SCALE; }
+
+const CATS = {
+  comida:    { c: '#f97316', t: '#fff', l: '🍳 Comidas' },
+  revision:  { c: '#16a34a', t: '#fff', l: '🂡 Revisión de manos' },
+  gym:       { c: '#ef4444', t: '#fff', l: '💪 Gimnasio' },
+  boxeo:     { c: '#db2777', t: '#fff', l: '🥊 Boxeo' },
+  yoga:      { c: '#7c3aed', t: '#fff', l: '🧘 Yoga' },
+  caminar:   { c: '#0891b2', t: '#fff', l: '🚶 Caminata' },
+  poker:     { c: '#1d4ed8', t: '#fff', l: '🃏 Sesión poker' },
+  clase:     { c: '#1e3a8a', t: '#fff', l: '📚 Clase poker' },
+  estudio:   { c: '#0f766e', t: '#fff', l: '📖 Estudio poker' },
+  limpieza:  { c: '#92400e', t: '#fff', l: '🧹 Limpieza' },
+  ropa:      { c: '#475569', t: '#fff', l: '👕 Ropa' },
+  colectivo: { c: '#d97706', t: '#fff', l: '🚌 Transporte' },
+  libre:     { c: '#e2e8f0', t: '#475569', l: '✨ Libre' },
+  planif:    { c: '#4c1d95', t: '#fff', l: '📋 Planificación' },
+  evento:    { c: '#f9a8d4', t: '#831843', l: '🎉 Evento puntual' },
+};
+
+// Each event: [startTime, endTime, category, title, subtitle]
+// Bloques de comida: 45 min (30 cocinar + 15 comer) + 15 min platos por separado
+// Yoga matutino 9:00-9:15 todos los días (en ayunas)
+const shared = {
+  lun: [
+    ['9:00','9:15',  'yoga',     'Yoga matutino', '15 min · en ayunas'],
+    ['9:15','10:00', 'comida',   'Desayuno', '30 min cocinar + 15 min comer'],
+    ['10:00','10:45','revision', 'Revisión de manos', ''],
+    ['10:45','12:15','gym',      'Gimnasio', '1 h 30 min'],
+    ['12:15','12:45','caminar',  'Caminata', '~3 000 pasos'],
+    ['12:45','13:30','comida',   'Almuerzo', '30 min cocinar + 15 min comer'],
+    ['13:30','13:45','comida',   'Platos', ''],
+    ['14:00','15:30','poker',    'Sesión 1', ''],
+    ['15:30','16:30','caminar',  'Break walk', '~5 000 pasos'],
+    ['16:30','18:00','poker',    'Sesión 2', ''],
+    ['18:20','19:00','colectivo','Colectivo', '→ yoga (40 min)'],
+    ['19:00','20:00','yoga',     'Yoga', ''],
+    ['20:00','20:40','caminar',  'Vuelta caminando', '~3 500 pasos'],
+    ['21:00','21:45','comida',   'Cena', '30 min cocinar + 15 min comer'],
+    ['21:45','22:00','comida',   'Platos', ''],
+  ],
+  mar: [
+    ['9:00','9:15',  'yoga',     'Yoga matutino', '15 min · en ayunas'],
+    ['9:15','10:00', 'comida',   'Desayuno', '30 min cocinar + 15 min comer'],
+    ['10:00','10:45','revision', 'Revisión de manos', ''],
+    ['10:45','11:00','libre',    'Tiempo libre', ''],
+    ['11:00','13:00','clase',    'Clase de poker', ''],
+    ['13:00','13:45','comida',   'Almuerzo', '30 min cocinar + 15 min comer'],
+    ['13:45','14:00','comida',   'Platos', ''],
+    ['14:00','15:30','caminar',  'Caminata larga', '~8 000 pasos · verdulería'],
+    ['15:30','15:45','ropa',     'Lavadora 1', ''],
+    ['15:45','16:45','limpieza', 'Limpieza del hogar', 'pisos + baño · lavadora corriendo'],
+    ['16:45','17:05','ropa',     'Colgar', ''],
+    ['17:05','21:00','libre',    'Tiempo libre', ''],
+    ['21:00','21:45','comida',   'Cena', '30 min cocinar + 15 min comer'],
+    ['21:45','22:00','comida',   'Platos', ''],
+  ],
+  mie: [
+    ['9:00','9:15',  'yoga',     'Yoga matutino', '15 min · en ayunas'],
+    ['9:15','10:00', 'comida',   'Desayuno', '30 min cocinar + 15 min comer'],
+    ['10:00','10:45','revision', 'Revisión de manos', ''],
+    ['10:45','12:15','gym',      'Gimnasio', '1 h 30 min'],
+    ['12:15','12:45','caminar',  'Caminata', '~3 000 pasos'],
+    ['12:45','13:30','comida',   'Almuerzo', '30 min cocinar + 15 min comer'],
+    ['13:30','13:45','comida',   'Platos', ''],
+    ['14:00','15:30','poker',    'Sesión 1', ''],
+    ['15:30','16:30','caminar',  'Break walk', '~5 000 pasos'],
+    ['16:30','18:00','poker',    'Sesión 2', ''],
+    ['18:00','21:00','libre',    'Tiempo libre', ''],
+    ['21:00','21:45','comida',   'Cena', '30 min cocinar + 15 min comer'],
+    ['21:45','22:00','comida',   'Platos', ''],
+  ],
+  jue: [
+    ['9:00','9:15',  'yoga',     'Yoga matutino', '15 min · en ayunas'],
+    ['9:15','10:00', 'comida',   'Desayuno', '30 min cocinar + 15 min comer'],
+    ['10:00','10:45','revision', 'Revisión de manos', ''],
+    ['10:45','12:15','poker',    'Sesión 1', ''],
+    ['12:15','13:00','comida',   'Almuerzo', '30 min cocinar + 15 min comer'],
+    ['13:00','13:15','comida',   'Platos', ''],
+    ['13:15','14:45','poker',    'Sesión 2', ''],
+    ['14:45','16:15','caminar',  'Caminata larga', '~8 000 pasos'],
+    ['16:15','18:15','estudio',  'Estudio de poker', 'solvers · teoría · videos'],
+    ['18:15','18:30','ropa',     'Lavadora 2', ''],
+    ['18:30','19:30','libre',    'Tiempo libre', 'lavadora corriendo'],
+    ['19:30','19:50','ropa',     'Colgar', ''],
+    ['19:50','21:00','libre',    'Tiempo libre', ''],
+    ['21:00','21:45','comida',   'Cena', '30 min cocinar + 15 min comer'],
+    ['21:45','22:00','comida',   'Platos', ''],
+  ],
+  dom: [
+    ['9:00','9:15',  'yoga',     'Yoga matutino', '15 min · en ayunas'],
+    ['9:15','10:00', 'comida',   'Desayuno', '30 min cocinar + 15 min comer'],
+    ['10:00','10:30','planif',   'Planificación semanal', ''],
+    ['10:30','12:00','caminar',  'Caminata libre', '~8 000 pasos'],
+    ['12:00','12:45','comida',   'Almuerzo tranquilo', '30 min cocinar + 15 min comer'],
+    ['12:45','13:00','comida',   'Platos', ''],
+    ['13:00','17:00','libre',    'Día libre', 'amigos · descanso · lo que surja'],
+    ['17:00','18:30','poker',    'Sesión flexible', 'según mesas y planes del día'],
+    ['18:30','21:00','libre',    'Tiempo libre', ''],
+    ['21:00','21:45','comida',   'Cena', '30 min cocinar + 15 min comer'],
+    ['21:45','22:00','comida',   'Platos', ''],
+  ],
+};
+
+const weekA = {
+  ...shared,
+  vie: [
+    ['9:00','9:15',  'yoga',     'Yoga matutino', '15 min · en ayunas'],
+    ['9:15','10:00', 'comida',   'Desayuno', '30 min cocinar + 15 min comer'],
+    ['10:00','10:45','revision', 'Revisión de manos', ''],
+    ['10:45','12:15','gym',      'Gimnasio', '1 h 30 min'],
+    ['12:15','12:45','caminar',  'Caminata', '~3 000 pasos'],
+    ['12:45','13:30','comida',   'Almuerzo', '30 min cocinar + 15 min comer'],
+    ['13:30','13:45','comida',   'Platos', ''],
+    ['14:00','15:30','poker',    'Sesión 1', ''],
+    ['15:30','16:30','caminar',  'Break walk', '~5 000 pasos'],
+    ['16:30','18:00','poker',    'Sesión 2', ''],
+    ['18:00','21:00','libre',    'Tiempo libre', ''],
+    ['21:00','21:45','comida',   'Cena', '30 min cocinar + 15 min comer'],
+    ['21:45','22:00','comida',   'Platos', ''],
+  ],
+  sab: [
+    ['9:00','9:15',  'yoga',     'Yoga matutino', '15 min · en ayunas'],
+    ['9:15','10:00', 'comida',   'Desayuno', '30 min cocinar + 15 min comer'],
+    ['10:00','10:45','revision', 'Revisión de manos', ''],
+    ['10:45','12:15','caminar',  'Caminata larga', '~8 000 pasos'],
+    ['12:15','13:00','comida',   'Almuerzo', '30 min cocinar + 15 min comer'],
+    ['13:00','13:15','comida',   'Platos', ''],
+    ['14:00','15:30','poker',    'Sesión 1', ''],
+    ['15:30','16:30','caminar',  'Break walk', '~5 000 pasos'],
+    ['16:30','18:00','poker',    'Sesión 2', ''],
+    ['18:00','21:00','libre',    'Tiempo libre', ''],
+    ['21:00','21:45','comida',   'Cena', '30 min cocinar + 15 min comer'],
+    ['21:45','22:00','comida',   'Platos', ''],
+  ],
+};
+
+const weekB = {
+  ...shared,
+  mie: [
+    ['9:00','9:15',  'yoga',     'Yoga matutino', '15 min · en ayunas'],
+    ['9:15','10:00', 'comida',   'Desayuno', '30 min cocinar + 15 min comer'],
+    ['10:00','10:45','revision', 'Revisión de manos', ''],
+    ['10:45','12:15','poker',    'Sesión 1', ''],
+    ['12:15','13:00','comida',   'Almuerzo', '30 min cocinar + 15 min comer'],
+    ['13:00','13:15','comida',   'Platos', ''],
+    ['13:15','13:30','libre',    'Tiempo libre', ''],
+    ['13:30','15:00','poker',    'Sesión 2', ''],
+    ['15:00','16:00','caminar',  'Break walk', '~5 000 pasos'],
+    ['16:00','17:30','gym',      'Gimnasio · preparador', ''],
+    ['17:30','21:00','libre',    'Tiempo libre', ''],
+    ['21:00','21:45','comida',   'Cena', '30 min cocinar + 15 min comer'],
+    ['21:45','22:00','comida',   'Platos', ''],
+  ],
+  vie: [
+    ['9:00','9:15',  'yoga',     'Yoga matutino', '15 min · en ayunas'],
+    ['9:15','10:00', 'comida',   'Desayuno', '30 min cocinar + 15 min comer'],
+    ['10:00','10:45','revision', 'Revisión de manos', ''],
+    ['10:45','12:15','caminar',  'Caminata larga', '~8 000 pasos'],
+    ['12:15','13:00','comida',   'Almuerzo', '30 min cocinar + 15 min comer'],
+    ['13:00','13:15','comida',   'Platos', ''],
+    ['13:15','14:45','poker',    'Sesión 1', ''],
+    ['14:45','15:00','caminar',  'Camino a plaza', ''],
+    ['15:00','16:30','boxeo',    'Boxeo', 'plaza cerca de casa'],
+    ['16:30','18:00','libre',    'Recuperación', ''],
+    ['18:00','19:30','poker',    'Sesión 2', ''],
+    ['19:30','21:00','libre',    'Tiempo libre', ''],
+    ['21:00','21:45','comida',   'Cena', '30 min cocinar + 15 min comer'],
+    ['21:45','22:00','comida',   'Platos', ''],
+  ],
+  sab: [
+    ['9:00','9:15',  'yoga',     'Yoga matutino', '15 min · en ayunas'],
+    ['9:15','10:00', 'comida',   'Desayuno', '30 min cocinar + 15 min comer'],
+    ['10:00','10:45','revision', 'Revisión de manos', ''],
+    ['10:45','12:15','gym',      'Gimnasio', '1 h 30 min'],
+    ['12:15','12:45','caminar',  'Caminata', '~3 000 pasos'],
+    ['12:45','13:30','comida',   'Almuerzo', '30 min cocinar + 15 min comer'],
+    ['13:30','13:45','comida',   'Platos', ''],
+    ['14:00','15:30','poker',    'Sesión 1', ''],
+    ['15:30','16:30','caminar',  'Break walk', '~5 000 pasos'],
+    ['16:30','18:00','poker',    'Sesión 2', ''],
+    ['18:00','21:00','libre',    'Tiempo libre', ''],
+    ['21:00','21:45','comida',   'Cena', '30 min cocinar + 15 min comer'],
+    ['21:45','22:00','comida',   'Platos', ''],
+  ],
+};
+
+const DAYS = [
+  { key: 'lun', label: 'Lunes',     rest: false },
+  { key: 'mar', label: 'Martes',    rest: true  },
+  { key: 'mie', label: 'Miércoles', rest: false },
+  { key: 'jue', label: 'Jueves',    rest: true  },
+  { key: 'vie', label: 'Viernes',   rest: false },
+  { key: 'sab', label: 'Sábado',    rest: false },
+  { key: 'dom', label: 'Domingo',   rest: true  },
+];
+
+// Map JS getDay() (0=Sun) to day keys
+const DAY_MAP = { 1:'lun', 2:'mar', 3:'mie', 4:'jue', 5:'vie', 6:'sab', 0:'dom' };
+
+// Dates for the current week (Mon–Sun), used in "Esta semana" view
+const MONTHS_ES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+function getWeekDates() {
+  const today = new Date();
+  const dow = today.getDay(); // 0=Sun
+  const monday = new Date(today);
+  monday.setDate(today.getDate() - (dow === 0 ? 6 : dow - 1));
+  const keys = ['lun','mar','mie','jue','vie','sab','dom'];
+  const out = {};
+  keys.forEach((k, i) => {
+    const d = new Date(monday);
+    d.setDate(monday.getDate() + i);
+    out[k] = `${d.getDate()} de ${MONTHS_ES[d.getMonth()]}`;
+  });
+  return out;
+}
+const WEEK_DATES = getWeekDates();
+const todayKey = DAY_MAP[new Date().getDay()];
+const DIFF_DAYS = ['mie', 'vie', 'sab'];
+
+const STEPS = {
+  A: { lun:'~11k', mar:'~8k', mie:'~8k', jue:'~8k', vie:'~8k', sab:'~13k', dom:'~8k' },
+  B: { lun:'~11k', mar:'~8k', mie:'~8k', jue:'~8k', vie:'~11k', sab:'~8k', dom:'~8k' },
+};
+
+// ─── ESTA SEMANA ─────────────────────────────────────────────────────────────
+// Actualizar cada semana: cambiar base ('A'/'B'), label y overrides según eventos
+const THIS_WEEK = {
+  base:  'B',
+  label: '1–7 jun',
+  overrides: {
+    jue: [
+      ['9:00','9:15',  'yoga',     'Yoga matutino', '15 min · en ayunas'],
+      ['9:15','10:00', 'comida',   'Desayuno', '30 min cocinar + 15 min comer'],
+      ['10:00','10:45','revision', 'Revisión de manos', ''],
+      ['10:45','12:15','poker',    'Sesión 1', ''],
+      ['12:15','13:00','comida',   'Almuerzo', '30 min cocinar + 15 min comer'],
+      ['13:00','13:15','comida',   'Platos', ''],
+      ['13:15','14:45','poker',    'Sesión 2', ''],
+      ['14:45','16:15','caminar',  'Caminata larga', '~8 000 pasos'],
+      ['16:15','18:20','evento',   'Trámite', ''],
+      ['18:20','19:00','colectivo','Colectivo', '→ yoga (40 min)'],
+      ['19:00','20:00','yoga',     'Yoga', ''],
+      ['20:00','20:40','caminar',  'Vuelta caminando', '~3 500 pasos'],
+      ['21:00','21:45','comida',   'Cena', '30 min cocinar + 15 min comer'],
+      ['21:45','22:00','comida',   'Platos', ''],
+    ],
+    vie: [
+      ['9:00','9:15',  'yoga',     'Yoga matutino', '15 min · en ayunas'],
+      ['9:15','10:00', 'comida',   'Desayuno', '30 min cocinar + 15 min comer'],
+      ['10:00','10:45','revision', 'Revisión de manos', ''],
+      ['10:45','12:15','caminar',  'Caminata larga', '~8 000 pasos'],
+      ['12:15','13:00','comida',   'Almuerzo', '30 min cocinar + 15 min comer'],
+      ['13:00','13:15','comida',   'Platos', ''],
+      ['13:15','15:00','libre',    'Tiempo libre', ''],
+      ['15:00','17:00','gym',      'Entrenamiento', '2 h'],
+      ['17:00','17:30','comida',   'Merienda', ''],
+      ['17:30','18:00','libre',    'Ducha', ''],
+      ['18:00','19:30','poker',    'Sesión 1', ''],
+      ['19:30','20:30','caminar',  'Caminata', '~5 000 pasos'],
+      ['20:30','22:00','poker',    'Sesión 2', ''],
+      ['22:00','22:45','comida',   'Cena', '30 min cocinar + 15 min comer'],
+      ['22:45','23:00','comida',   'Platos', ''],
+    ],
+    sab: [
+      ['9:00','9:15',  'yoga',     'Yoga matutino', '15 min · en ayunas'],
+      ['9:15','9:30',  'comida',   'Desayuno rápido', ''],
+      ['9:30','11:00', 'gym',      'Gimnasio', '1 h 30 min'],
+      ['11:00','11:30','libre',    'Prepararse', ''],
+      ['11:30','20:00','evento',   '🎂 Cumple Lucas', 'en lo de Carla'],
+      ['20:00','20:30','libre',    'Llegada · descanso', ''],
+      ['20:30','22:00','poker',    'Sesión 1', ''],
+      ['22:00','22:15','libre',    'Break', ''],
+      ['22:15','23:45','poker',    'Sesión 2', ''],
+    ],
+    dom: [
+      ['9:00','9:15',  'yoga',     'Yoga matutino', '15 min · en ayunas'],
+      ['9:15','10:00', 'comida',   'Desayuno', '30 min cocinar + 15 min comer'],
+      ['10:00','10:30','planif',   'Planificación semanal', ''],
+      ['10:30','12:00','caminar',  'Caminata', '~8 000 pasos'],
+      ['12:00','12:15','libre',    'Traslado', ''],
+      ['12:15','14:15','evento',   'Almuerzo con Alex', ''],
+      ['14:15','14:30','libre',    'Vuelta', ''],
+      ['14:30','16:30','estudio',  'Formulario de Rose', '2 h'],
+      ['16:30','17:30','caminar',  'Caminata', '~5 000 pasos'],
+      ['17:30','19:00','poker',    'Sesión', ''],
+      ['19:00','21:00','libre',    'Tiempo libre', ''],
+      ['21:00','21:45','comida',   'Cena', '30 min cocinar + 15 min comer'],
+      ['21:45','22:00','comida',   'Platos', ''],
+    ],
+  },
+  steps: { jue: '~11k', vie: '~11k', sab: '~8k', dom: '~11k' },
+};
+
+let currentWeek = 'ESTA';
+
+function setWeek(w) {
+  currentWeek = w;
+  document.getElementById('btnE').classList.toggle('active', w === 'ESTA');
+  document.getElementById('btnA').classList.toggle('active', w === 'A');
+  document.getElementById('btnB').classList.toggle('active', w === 'B');
+  renderGrid();
+  renderSteps();
+}
+
+function renderLegend() {
+  const order = ['comida','revision','gym','boxeo','yoga','caminar','poker','clase','estudio','limpieza','ropa','planif','libre','evento'];
+  document.getElementById('legend').innerHTML = order.map(k => {
+    const cat = CATS[k];
+    return `<div class="li"><div class="ld" style="background:${cat.c}"></div>${cat.l}</div>`;
+  }).join('');
+}
+
+function renderGrid() {
+  let data, overrideDays;
+  if (currentWeek === 'ESTA') {
+    const base = THIS_WEEK.base === 'A' ? weekA : weekB;
+    data = { ...base, ...THIS_WEEK.overrides };
+    overrideDays = new Set(Object.keys(THIS_WEEK.overrides));
+  } else {
+    data = currentWeek === 'A' ? weekA : weekB;
+    overrideDays = new Set();
+  }
+  let html = '';
+
+  // Header row
+  html += '<div class="corner"></div>';
+  DAYS.forEach(d => {
+    const isDiff     = DIFF_DAYS.includes(d.key) && currentWeek !== 'ESTA';
+    const isOverride = overrideDays.has(d.key);
+    const isToday    = d.key === todayKey;
+    const cls = isToday ? 'today' : (isOverride ? 'override' : (d.rest ? 'rest' : (isDiff ? 'diff' : '')));
+    const tag = isToday ? ' 📍' : (isOverride ? ' ✏️' : (d.rest ? ' 💤' : (isDiff ? ' 🔄' : '')));
+    const dateStr = currentWeek === 'ESTA' ? `<span class="day-date">${WEEK_DATES[d.key]}</span>` : '';
+    html += `<div class="day-hdr ${cls}">${d.label}${tag}${dateStr}</div>`;
+  });
+
+  // Time column
+  html += `<div class="time-col" style="height:${TOTAL_H}px;position:relative;">`;
+  for (let h = 9; h <= 23; h++) {
+    const y = (h * 60 - START) * SCALE;
+    html += `<div class="t-label" style="top:${y}px">${h}:00</div>`;
+  }
+  html += '</div>';
+
+  // Day columns
+  DAYS.forEach(d => {
+    const events = data[d.key] || [];
+    const todayCls = d.key === todayKey ? ' today' : '';
+    html += `<div class="day-col${todayCls}" style="height:${TOTAL_H}px;position:relative;">`;
+
+    // Grid lines
+    for (let h = 9; h <= 23; h++) {
+      const y  = (h * 60 - START) * SCALE;
+      const yh = (h * 60 + 30 - START) * SCALE;
+      html += `<div class="h-line" style="top:${y}px"></div>`;
+      html += `<div class="h-line half" style="top:${yh}px"></div>`;
+    }
+
+    // Render libre first (z-index 0), then everything else on top
+    const sorted = [...events].sort((a, b) => (a[2] === 'libre' ? -1 : 1) - (b[2] === 'libre' ? -1 : 1));
+    sorted.forEach(([s, e, cat, title, sub]) => {
+      const t  = topPx(s);
+      const hh = heightPx(s, e);
+      const { c, t: tc } = CATS[cat] || { c: '#ddd', t: '#333' };
+
+      if (cat === 'libre') {
+        const showTitle = hh >= 28;
+        const showSub   = hh >= 50 && sub;
+        html += `<div class="ev libre" style="top:${t}px;height:${hh}px;background:${c};color:${tc}">
+          ${showTitle ? `<div class="ev-time">${s}–${e}</div><div class="ev-title">${title}</div>` : ''}
+          ${showSub ? `<div class="ev-sub">${sub}</div>` : ''}
+        </div>`;
+      } else if (hh < 32) {
+        // Tiny block: two-line format like normal blocks, min-height ensures readability
+        html += `<div class="ev tiny" style="top:${t}px;height:${hh}px;background:${c};color:${tc}">
+          <div class="ev-time">${s}–${e}</div>
+          <div class="ev-title">${title}</div>
+        </div>`;
+      } else {
+        const showSub = hh >= 40 && sub;
+        html += `<div class="ev normal" style="top:${t}px;height:${hh}px;background:${c};color:${tc}">
+          <div class="ev-time">${s}–${e}</div>
+          <div class="ev-title">${title}</div>
+          ${showSub ? `<div class="ev-sub">${sub}</div>` : ''}
+        </div>`;
+      }
+    });
+
+    html += '</div>';
+  });
+
+  document.getElementById('grid').innerHTML = html;
+}
+
+function renderSteps() {
+  const base = currentWeek === 'ESTA' ? THIS_WEEK.base : currentWeek;
+  const data  = currentWeek === 'ESTA'
+    ? { ...STEPS[THIS_WEEK.base], ...THIS_WEEK.steps }
+    : STEPS[currentWeek];
+  document.getElementById('steps').innerHTML = DAYS.map(d => `
+    <div class="step-card">
+      <div class="sd">${d.label}</div>
+      <div class="sc">${data[d.key]}</div>
+      <div class="sl">pasos est.</div>
+    </div>
+  `).join('');
+}
+
+renderLegend();
+renderGrid();
+renderSteps();
+</script>
+</body>
+</html>
